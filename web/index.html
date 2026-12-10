@@ -54,6 +54,10 @@
   #connect { background: var(--accent); color: #111; border: 0; font-weight: 650; padding: 12px 28px; }
   #connect:disabled { opacity: .5; }
   #gate small { display: block; margin-top: 20px; color: #6b7280; font-size: 12px; }
+  #gate .native { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 18px auto 0; padding: 8px 16px;
+    border: 1px solid #ffffff2e; border-radius: 999px; color: var(--fg); text-decoration: none; font-size: 14px; }
+  #gate .native:hover, #gate .native:focus-visible { border-color: var(--accent); color: var(--accent); }
+  #gate small a { color: inherit; }
 
   #toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #000c;
     padding: 8px 14px; border-radius: 8px; font-size: 13px; }
@@ -89,7 +93,9 @@
     <h1>HA360</h1>
     <p id="gate-msg">Plug the Huawei 360 camera into this device's USB-C port, then connect.</p>
     <button id="connect">Connect camera</button>
-    <small>Huawei EnVizion 360 (CV60) · runs locally in Chrome over WebUSB</small>
+    <a class="native" href="https://github.com/cyrinux/ha360/releases/latest" rel="noopener">Get the Android app (APK) ↓</a>
+    <small>Huawei EnVizion 360 (CV60) · runs locally in Chrome over WebUSB ·
+      <a href="https://github.com/cyrinux/ha360" rel="noopener">source</a></small>
   </div>
 </div>
 
