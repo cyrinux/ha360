@@ -1,0 +1,36 @@
+name: HA360 360° camera
+version: "0.2.0"
+slug: ha360_go2rtc
+description: Live RTSP stream from a Huawei EnVizion 360 (CV60) USB camera, served by go2rtc
+url: https://github.com/cyrinux/ha360
+image: ghcr.io/cyrinux/ha360-go2rtc
+arch:
+  - aarch64
+  - amd64
+  - armv7
+init: false
+startup: services
+boot: auto
+usb: true
+ports:
+  8554/tcp: 8554
+  1984/tcp: null
+ports_description:
+  8554/tcp: RTSP streams (rtsp://<host>:8554/ha360)
+  1984/tcp: go2rtc web UI (needs expose_web_ui, unauthenticated)
+options:
+  resolution: "1920"
+  flat_view: true
+  flat_yaw: 0
+  rtsp_username: ""
+  rtsp_password: ""
+  expose_web_ui: false
+  log_level: info
+schema:
+  resolution: list(1280|1920|3840)
+  flat_view: bool
+  flat_yaw: int(-180,180)
+  rtsp_username: str?
+  rtsp_password: password?
+  expose_web_ui: bool
+  log_level: list(trace|debug|info|warn|error)

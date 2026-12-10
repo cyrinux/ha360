@@ -1,0 +1,2 @@
+# Huawei EnVizion 360 (CV60): let the logged-in user and the plugdev group open it.
+SUBSYSTEM=="usb", ATTR{idVendor}=="12d1", ATTR{idProduct}=="109b", MODE="0660", GROUP="plugdev", TAG+="uaccess"

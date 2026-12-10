@@ -1,0 +1,23 @@
+configuration:
+  resolution:
+    name: Resolution
+    description: Width of the equirectangular stream (2:1). 3840 needs a strong decoder on every viewer.
+  flat_view:
+    name: Flat front view
+    description: Also publish ha360_flat, a 16:9 rectilinear view transcoded by ffmpeg while it is watched.
+  flat_yaw:
+    name: Flat view direction
+    description: Where the flat view looks, in degrees (0 = camera front, 180 = back).
+  rtsp_username:
+    name: RTSP username
+    description: Protect the RTSP streams. Set together with the password.
+  rtsp_password:
+    name: RTSP password
+  expose_web_ui:
+    name: Expose go2rtc web UI
+    description: Listen on port 1984 for the go2rtc UI/API. It has no authentication; also map the port below.
+  log_level:
+    name: Log level
+network:
+  8554/tcp: RTSP streams
+  1984/tcp: go2rtc web UI

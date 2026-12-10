@@ -1,0 +1,15 @@
+# Standalone (non Home Assistant OS) setup. The camera must be plugged into this host.
+services:
+  ha360:
+    image: ghcr.io/cyrinux/ha360-go2rtc:latest
+    restart: unless-stopped
+    network_mode: host          # RTSP :8554, WebRTC :8555, go2rtc UI/API :1984
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    environment:
+      HA360_RESOLUTION: "1920"  # 1280 | 1920 | 3840
+      HA360_FLAT_VIEW: "true"
+      HA360_FLAT_YAW: "0"           # flat view heading, -180..180
+      HA360_EXPOSE_WEB_UI: "false"  # true = go2rtc UI on :1984 (unauthenticated)
+      # HA360_RTSP_USERNAME: ha
+      # HA360_RTSP_PASSWORD: change-me

@@ -7,11 +7,13 @@ USB mass-storage Bulk-Only Transport on a class-0xff interface.
 """
 import argparse
 import random
+import signal
 import struct
 import sys
 import threading
 import time
 
+import usb.backend.libusb1
 import usb.core
 import usb.util
 
@@ -27,9 +29,19 @@ class CameraError(RuntimeError):
     pass
 
 
+def _backend():
+    """libusb backend; musl (Alpine) breaks ctypes' library lookup, so try the soname."""
+    be = usb.backend.libusb1.get_backend()
+    if be is None:
+        be = usb.backend.libusb1.get_backend(find_library=lambda _name: "libusb-1.0.so.0")
+    if be is None:
+        raise CameraError("libusb-1.0 not found")
+    return be
+
+
 class HaCam:
     def __init__(self):
-        self.dev = usb.core.find(idVendor=VID, idProduct=PID)
+        self.dev = usb.core.find(idVendor=VID, idProduct=PID, backend=_backend())
         if self.dev is None:
             raise CameraError("camera 12d1:109b not found")
         try:
@@ -209,6 +221,48 @@ class HaCam:
         raise CameraError("picture download timed out")
 
 
+class _Stop(Exception):
+    pass
+
+
+def stream(cam, res, out, idle_timeout_s=10.0):
+    """Write the live view as an endless Annex-B H.264 bitstream to [out].
+
+    Meant for go2rtc's exec pipe source; stops cleanly on SIGTERM/SIGINT or
+    when the reader goes away, and fails if the camera stops sending frames.
+    """
+    def stop(_sig, _frm):
+        raise _Stop()
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    cam.live_start(res)
+    frames, last = 0, time.monotonic()
+    try:
+        while True:
+            data, _ = cam.frame()
+            now = time.monotonic()
+            if data is None:
+                if now - last > idle_timeout_s:
+                    raise CameraError(f"no frame for {idle_timeout_s:.0f}s")
+                time.sleep(0.005)
+                continue
+            out.write(data)
+            out.flush()
+            frames, last = frames + 1, now
+            if frames == 1:
+                print("streaming", file=sys.stderr)
+    except (_Stop, BrokenPipeError):
+        pass
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        try:
+            cam.live_stop()
+        except (CameraError, usb.core.USBError) as e:
+            print(f"live stop failed: {e}", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -217,6 +271,8 @@ def main():
     lv.add_argument("-n", type=int, default=30)
     lv.add_argument("-r", choices=RES_LIVE, default="1280")
     lv.add_argument("-o", default="live.bin")
+    st = sub.add_parser("stream", help="endless H.264 on stdout (go2rtc exec source)")
+    st.add_argument("-r", choices=RES_LIVE, default="1920")
     ph = sub.add_parser("photo")
     ph.add_argument("-o", default="photo.jpg")
     a = ap.parse_args()
@@ -224,8 +280,11 @@ def main():
     cam = HaCam()
     cam.open()
     try:
-        print(cam.info())
-        if a.cmd == "live":
+        # stdout carries video in stream mode, so diagnostics go to stderr.
+        print(cam.info(), file=sys.stderr if a.cmd == "stream" else sys.stdout)
+        if a.cmd == "stream":
+            stream(cam, RES_LIVE[a.r], sys.stdout.buffer)
+        elif a.cmd == "live":
             cam.live_start(RES_LIVE[a.r])
             got = 0
             with open(a.o, "wb") as f:

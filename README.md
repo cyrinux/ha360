@@ -7,12 +7,15 @@ interoperability.
 
 [![build](https://github.com/cyrinux/ha360/actions/workflows/build.yml/badge.svg)](https://github.com/cyrinux/ha360/actions/workflows/build.yml)
 [![pages](https://github.com/cyrinux/ha360/actions/workflows/pages.yml/badge.svg)](https://cyrinux.github.io/ha360/)
+[![addon](https://github.com/cyrinux/ha360/actions/workflows/addon.yml/badge.svg)](https://github.com/cyrinux/ha360/actions/workflows/addon.yml)
 
 | Client | Where | What |
 |---|---|---|
 | **Web** | **<https://cyrinux.github.io/ha360/>** | WebUSB in Chrome/Chromium (Android or desktop). No install. |
 | **Android** | [Releases](https://github.com/cyrinux/ha360/releases) | Native app: hardware H.264 decoding, gravity leveling, photo spheres in your gallery. |
-| **Linux CLI** | [`hacam.py`](hacam.py) | Python + pyusb: camera info, raw live stream dump, full-resolution photo. |
+| **Home Assistant** | [Add-on](ha360-go2rtc/DOCS.md) | go2rtc RTSP stream of the camera plugged into your HA host, for any dashboard. |
+| **go2rtc / Docker** | [`go2rtc/`](go2rtc/) | Same container for any Linux host: `ghcr.io/cyrinux/ha360-go2rtc`. |
+| **Linux CLI** | [`hacam.py`](hacam.py) | Python + pyusb: camera info, live H.264 to stdout or file, full-resolution photo. |
 
 ## Features
 
@@ -38,12 +41,35 @@ pip install pyusb
 python3 hacam.py info
 python3 hacam.py photo -o pano.jpg
 python3 hacam.py live -r 1920 -n 120 -o live.h264   # Annex-B H.264, play with ffplay
+python3 hacam.py stream -r 1920 | ffplay -f h264 -  # endless live view
 ```
 
-Unless you use root, add a udev rule for `12d1:109b`:
+Unless you use root, install the udev rule: `sudo cp go2rtc/99-ha360.rules /etc/udev/rules.d/`.
 
+## Home Assistant
+
+[![Open your Home Assistant instance and show the add add-on repository dialog with this repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fcyrinux%2Fha360)
+
+1. Click the button above, or add `https://github.com/cyrinux/ha360` under
+   **Settings → Add-ons → Add-on store → ⋮ → Repositories**.
+2. Install **HA360 360° camera**, plug the camera into the Home Assistant host, then start the add-on.
+3. Add a **Generic Camera** integration with stream source
+   `rtsp://<home-assistant-host>:8554/ha360_flat` (16:9 front view) or `/ha360` (full 360° frame).
+
+Details and options: [ha360-go2rtc/DOCS.md](ha360-go2rtc/DOCS.md).
+
+### Without Home Assistant OS (go2rtc / Docker)
+
+```sh
+docker compose -f go2rtc/docker-compose.yml up -d   # host with the camera plugged in
+ffplay rtsp://localhost:8554/ha360_flat
 ```
-SUBSYSTEM=="usb", ATTR{idVendor}=="12d1", ATTR{idProduct}=="109b", MODE="0660", TAG+="uaccess"
+
+Already running go2rtc (for example Frigate's) on the host with the camera? Add a stream with pyusb installed:
+
+```yaml
+streams:
+  ha360: exec:python3 /path/to/hacam.py stream -r 1920#killsignal=15#killtimeout=5
 ```
 
 ## Build the Android app
