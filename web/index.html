@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>HA360 — 360° camera</title>
+<style>
+  :root { --bg: #0b0d10; --fg: #e8eaed; --dim: #9aa0a6; --accent: #ffb020; --rec: #ff3b30; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #view:active { cursor: grabbing; }
+
+  header { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+    align-items: center; padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    background: linear-gradient(#000a, #0000); pointer-events: none; }
+  .brand { font-weight: 650; letter-spacing: .02em; }
+  .brand span { color: var(--accent); }
+  #status { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  footer { position: fixed; left: 0; right: 0; bottom: 0; display: grid;
+    grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    padding: 16px 20px max(20px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, #000b); }
+  .side { display: flex; gap: 10px; align-items: center; }
+  .side.right { justify-content: flex-end; }
+  body:not(.connected) footer, body:not(.connected) #status { visibility: hidden; }
+
+  button, select { font: inherit; color: var(--fg); background: #ffffff1a; border: 1px solid #ffffff26;
+    border-radius: 999px; padding: 8px 14px; backdrop-filter: blur(8px); }
+  button:active { transform: scale(.96); }
+  select { appearance: none; padding-right: 14px; }
+
+  .round { width: 72px; height: 72px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  #shot { border: 4px solid var(--fg); background: #ffffff33; }
+  #shot::after { content: ""; width: 54px; height: 54px; border-radius: 50%; background: var(--fg); }
+  #shot.flash::after { background: var(--accent); }
+  #rec { width: 48px; height: 48px; }
+  #rec::after { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--rec); transition: .15s; }
+  #rec.on { border-color: var(--rec); }
+  #rec.on::after { border-radius: 4px; animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { opacity: .4; } }
+
+  #gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(circle at 50% 40%, #1b2330, var(--bg) 70%); }
+  #gate .card { max-width: 380px; text-align: center; }
+  #gate h1 { font-size: 28px; margin: 0 0 8px; }
+  #gate p { color: var(--dim); margin: 0 0 24px; }
+  .lens { width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #5b6b80, #111 55%, #000);
+    box-shadow: 0 0 0 6px #222, 0 0 0 8px #333, 0 10px 40px #0008; }
+  #connect { background: var(--accent); color: #111; border: 0; font-weight: 650; padding: 12px 28px; }
+  #connect:disabled { opacity: .5; }
+  #gate small { display: block; margin-top: 20px; color: #6b7280; font-size: 12px; }
+
+  #toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #000c;
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header>
+  <div class="brand">HA<span>360</span></div>
+  <div id="status"></div>
+</header>
+
+<footer>
+  <div class="side">
+    <select id="res" aria-label="Resolution">
+      <option value="1280">1280</option>
+      <option value="1920" selected>1920</option>
+      <option value="3840">3840</option>
+    </select>
+    <button id="mode">360°</button>
+  </div>
+  <button id="shot" class="round" aria-label="Take photo"></button>
+  <div class="side right">
+    <button id="rec" class="round" aria-label="Record video"></button>
+    <button id="power" aria-label="Power off camera">⏻</button>
+  </div>
+</footer>
+
+<div id="gate">
+  <div class="card">
+    <div class="lens"></div>
+    <h1>HA360</h1>
+    <p id="gate-msg">Plug the Huawei 360 camera into this device's USB-C port, then connect.</p>
+    <button id="connect">Connect camera</button>
+    <small>Huawei EnVizion 360 (CV60) · runs locally in Chrome over WebUSB</small>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+<script>
+  // Runs even when ES modules can't load (file://) or the browser lacks WebUSB.
+  (function () {
+    var msg = null;
+    if (location.protocol === 'file:') msg = 'Open https://cyrinux.github.io/ha360/ or serve this folder over http://localhost, not as a file.';
+    else if (!('usb' in navigator)) msg = 'This browser has no WebUSB. Open it in Chrome or Chromium (desktop or Android).';
+    if (msg) {
+      document.getElementById('gate-msg').textContent = msg;
+      document.getElementById('connect').disabled = true;
+    }
+  })();
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

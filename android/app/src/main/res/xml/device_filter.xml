@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Huawei EnVizion 360 (CV60) "ABILITY HA CAM": 0x12d1 / 0x109b -->
+    <usb-device vendor-id="4817" product-id="4251" />
+</resources>

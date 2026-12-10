@@ -1,0 +1,27 @@
+# Build output
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/dist/
+__pycache__/
+*.pyc
+
+# Signing material
+*.jks
+*.keystore
+
+# Stock Huawei app and anything derived from it (copyrighted, never commit)
+/apk/
+/x/
+/src/
+*.apk
+
+# Local captures (may contain people and private rooms)
+*.bin
+*.h264
+*.jpg
+*.jpeg
+*.mp4
+!docs/**/*.jpg

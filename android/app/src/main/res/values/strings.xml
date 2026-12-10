@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HA360</string>
+    <string name="plug_in">Plug the Huawei 360 camera into the USB-C port, then connect.</string>
+    <string name="connect">Connect camera</string>
+    <string name="sphere">360°</string>
+    <string name="power">Off</string>
+    <string name="level">Level</string>
+    <string name="shot">Save 360° photo</string>
+    <string name="not_found">Camera not found. Plug it in and try again.</string>
+    <string name="denied">USB permission was refused.</string>
+    <string name="unplugged">Camera unplugged.</string>
+    <string name="powered_off">Camera powered off.</string>
+    <string name="waking">Waking the camera: %1$s…</string>
+    <string name="lost">Lost the camera: %1$s. Unplug it, plug it back in and retry.</string>
+    <string name="saved">Saved %1$s to Pictures/HA360</string>
+    <string name="save_failed">Could not save the photo: %1$s</string>
+    <string name="no_frame">No picture yet</string>
+</resources>

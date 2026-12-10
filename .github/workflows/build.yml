@@ -1,0 +1,100 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Also validates gradle-wrapper.jar against the official checksums.
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.HA360_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "HA360_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build APKs
+        env:
+          HA360_KEYSTORE_PASSWORD: ${{ secrets.HA360_KEYSTORE_PASSWORD }}
+          HA360_KEY_ALIAS: ${{ secrets.HA360_KEY_ALIAS }}
+          HA360_KEY_PASSWORD: ${{ secrets.HA360_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Rename APKs
+        run: |
+          v="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/HA360-$v.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/HA360-$v-debug.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ha360-apk
+          path: android/dist/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-reports
+          path: android/app/build/reports/tests/
+
+  clients:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python client compiles
+        run: python -m py_compile hacam.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web client parses
+        run: for f in web/*.js; do node --check "$f"; done
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, clients]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ha360-apk
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --repo "$GITHUB_REPOSITORY" --generate-notes
