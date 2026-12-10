@@ -7,10 +7,8 @@ image: ghcr.io/cyrinux/ha360-go2rtc
 arch:
   - aarch64
   - amd64
-  - armv7
 init: false
 startup: services
-boot: auto
 usb: true
 ports:
   8554/tcp: 8554
